@@ -1,0 +1,150 @@
+# 1. Import Libraries
+
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+
+from sklearn.model_selection import train_test_split
+from sklearn.preprocessing import StandardScaler
+from sklearn.linear_model import LogisticRegression
+from sklearn.ensemble import RandomForestClassifier, VotingClassifier
+from sklearn.semi_supervised import LabelSpreading
+from sklearn.metrics import accuracy_score, precision_score, recall_score, f1_score
+
+
+# 2. Load Dataset
+
+url = "https://raw.githubusercontent.com/PedroBSB/BDATA412/main/Data/breast_cancer.csv"
+
+df = pd.read_csv(url)
+
+print(df.head())
+print("Dataset Shape:", df.shape)
+
+
+# 3. Separate Input and Output
+
+X = df.drop("diagnosis", axis=1)
+y = df["diagnosis"].str.lower().map({"benign": 0, "malignant": 1})
+
+
+# 4. Handle Categorical Data
+
+cat_cols = X.select_dtypes(include=['object', 'category']).columns
+
+X = pd.get_dummies(X, columns=cat_cols, drop_first=True, dtype=int)
+
+
+# 5. Split Dataset
+
+X_train, X_test, y_train, y_test = train_test_split(
+    X, y, test_size=0.2, random_state=42, stratify=y
+)
+
+
+# 6. Scale Data
+
+scaler = StandardScaler()
+
+X_train = scaler.fit_transform(X_train)
+X_test = scaler.transform(X_test)
+
+
+# 7. Supervised Learning
+
+lr = LogisticRegression(max_iter=2000)
+lr.fit(X_train, y_train)
+
+rf = RandomForestClassifier(n_estimators=100, random_state=42)
+rf.fit(X_train, y_train)
+
+
+# 8. Semi-Supervised Learning
+
+y_semi = y_train.to_numpy().copy()
+
+np.random.seed(42)
+
+# Keep only 20% labels
+
+indices = np.random.choice(
+    len(y_semi), int(0.2 * len(y_semi)), replace=False
+)
+
+y_semi[~np.isin(np.arange(len(y_semi)), indices)] = -1
+
+semi = LabelSpreading(kernel="knn", n_neighbors=7)
+semi.fit(X_train, y_semi)
+
+
+# 9. Ensemble Learning
+
+ensemble = VotingClassifier(
+    estimators=[
+        ("lr", LogisticRegression(max_iter=2000)),
+        ("rf", RandomForestClassifier(n_estimators=100, random_state=42))
+    ],
+    voting="soft"
+)
+
+ensemble.fit(X_train, y_train)
+
+
+# 10. Compare All Models
+
+models = {
+    "Logistic Regression": lr,
+    "Random Forest": rf,
+    "Semi-Supervised": semi,
+    "Ensemble": ensemble
+}
+
+results = []
+
+for name, model in models.items():
+
+    pred = model.predict(X_test)
+
+    results.append([
+        name,
+        accuracy_score(y_test, pred),
+        precision_score(y_test, pred),
+        recall_score(y_test, pred),
+        f1_score(y_test, pred)
+    ])
+
+
+# 11. Display Results
+
+result_df = pd.DataFrame(
+    results,
+    columns=["Model", "Accuracy", "Precision", "Recall", "F1 Score"]
+)
+
+print("\nModel Performance Comparison:")
+print(result_df.round(4))
+
+
+# 12. Plot Accuracy
+
+plt.figure(figsize=(9, 5))
+
+plt.bar(result_df["Model"], result_df["Accuracy"])
+
+plt.title("Model Accuracy Comparison")
+plt.xlabel("Models")
+plt.ylabel("Accuracy")
+plt.ylim(0, 1.05)
+plt.xticks(rotation=15)
+
+plt.show()
+
+
+# 13. Best Model
+
+best = result_df.loc[result_df["Accuracy"].idxmax()]
+
+print("\nBest Model:", best["Model"])
+print("Best Accuracy:", best["Accuracy"])
+
+print("\nExperiment Completed Successfully!")
