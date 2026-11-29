@@ -1,0 +1,85 @@
+import heapq
+
+def manhattan(board, n):
+    distance = 0
+
+    for i in range(n):
+        for j in range(n):
+            value = board[i][j]
+
+            if value != 0:
+                x = (value - 1) // n
+                y = (value - 1) % n
+
+                distance += abs(i - x) + abs(j - y)
+
+    return distance
+
+
+def solve(start):
+    n = len(start)
+    goal = [[i * n + j + 1 for j in range(n)] for i in range(n)]
+    goal[n-1][n-1] = 0
+
+    pq = []
+    heapq.heappush(pq, (manhattan(start, n), start, []))
+
+    visited = set()
+
+    while pq:
+        cost, board, path = heapq.heappop(pq)
+
+        state = tuple(map(tuple, board))
+
+        if state in visited:
+            continue
+
+        visited.add(state)
+        path = path + [board]
+
+        if board == goal:
+            return path
+
+        for i in range(n):
+            for j in range(n):
+                if board[i][j] == 0:
+                    x, y = i, j
+
+        moves = [(0,1), (0,-1), (1,0), (-1,0)]
+
+        for dx, dy in moves:
+            nx, ny = x + dx, y + dy
+
+            if 0 <= nx < n and 0 <= ny < n:
+                new_board = [row[:] for row in board]
+
+                new_board[x][y], new_board[nx][ny] = new_board[nx][ny], new_board[x][y]
+
+                new_state = tuple(map(tuple, new_board))
+
+                if new_state not in visited:
+                    heapq.heappush(
+                        pq,
+                        (len(path) + manhattan(new_board, n),
+                         new_board, path)
+                    )
+
+    return None
+
+
+# Input
+start = [
+    [1, 2, 3],
+    [4, 0, 6],
+    [7, 5, 8]
+]
+
+result = solve(start)
+
+if result:
+    for step in result:
+        for row in step:
+            print(row)
+        print()
+else:
+    print("No solution exists")
