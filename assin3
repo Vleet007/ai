@@ -1,0 +1,98 @@
+#include <iostream>
+using namespace std;
+
+float lows(int veh){
+    if(veh<10){
+        return 1.0;
+    }
+    else if(veh<30){
+        return (30-veh)/20.0;
+
+    }
+    else{
+        return 0.0;
+    }
+}
+
+float mids(int veh){
+    if((veh<=20) || (veh>=60)){
+        return 0.0;
+    }
+    else if(veh<=40){
+        return (veh-20)/20.0;
+    }
+    else{
+        return (60-veh)/20.0;
+    }
+}
+
+float highs(int veh){
+    if(veh<=30){
+        return 0.0;
+    }
+    else if(veh<=60){
+        return(veh-40)/20.0;
+    }
+    else{
+        return 1.0;
+    }
+}
+
+int greentime(int veh){
+    float low=lows(veh);
+    float mid=mids(veh);
+    float high=highs(veh);
+    return (int) ((low*15)+(mid*35)+(high*55))/(low+mid+high);
+
+}
+
+int main(){
+    int gt[4];
+    string dir[4]={"east","west","north","south"};
+    int veh[4];
+    int v[4]={0,0,0,0};
+    int emg[4]={0,0,0,0};
+     
+    for(int i=0;i<4;i++){
+        cout<<"enter the veh for"<<dir[i]<<endl;
+        cin>>veh[i];
+
+        cout<<"is there a emergency";
+        cin>>emg[i];
+
+        gt[i]=greentime(veh[i]);
+        if(emg[i]==1){
+            gt[i]=60;
+        }
+
+    }
+
+    for(int i=0;i<4;i++){
+        int best=-1;
+        for(int j=0;j<4;j++){
+          if(v[j]==1){
+            continue;
+          }
+
+          if(best==-1){
+            best=j;
+          }
+
+          if(emg[best]<emg[j]){
+            best=j;
+          }
+
+          else if(emg[best]==emg[j]){
+             if (veh[best] < veh[j]) {
+                        best = j;
+          }
+            
+
+          
+        }
+    }
+         v[best]=1;
+    cout<<i<<"st"<<dir[best]<<gt[best]<<endl;
+
+}
+}
